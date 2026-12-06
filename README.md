@@ -2,11 +2,11 @@
 
 Galaxy Z Fold7을 펼쳐 책상에 놓으면 화면이 AR 조립대가 됩니다. Rokid Glasses를 쓴 사람은 폰 위에 떠 있는 스마트폰 부품이나 로봇팔을 보고, 폰을 기울여 다른 각도에서 살펴볼 수 있습니다. 폰에는 위치를 알려 주는 마커와 조작 버튼이 표시되고, 모형은 안경에 녹색으로 그려집니다.
 
-| 안경 카메라로 본 시연 |
-| --- |
-| <img src="docs/images/fold-marker-demo.jpg" alt="펼친 폴더블 폰의 마커 위에 스마트폰 프레임이 떠 있는 시연 사진" width="380"> | 
+**[착용자 시점으로 보는 1분 시연](docs/media/Fold-Assembly-POV-60s.mp4)** · [MP4 다운로드](https://github.com/LuciTa81/fold-assembly/raw/refs/heads/main/docs/media/Fold-Assembly-POV-60s.mp4) · 1080p
 
-*왼쪽은 초기 시연의 실제 카메라 프레임에 녹색 모형을 합성한 사진입니다. 오른쪽은 2.2.0을 실행한 Fold7의 화면입니다.*
+[<img src="docs/images/fold-marker-demo.jpg" alt="착용자 시점 시연 영상 열기. 폰의 마커 위로 녹색 스마트폰 프레임이 떠 있다." width="380">](docs/media/Fold-Assembly-POV-60s.mp4)
+
+실제 안경 착용 사진과 녹색 3D 렌더링으로 스마트폰 5단계 조립과 분해도, 로봇팔 관절 회전, 고래상어 Mosi의 유영을 보여 줍니다.
 
 **바로 설치하기** · [Fold7용 APK](https://github.com/LuciTa81/fold-assembly/releases/download/v2.2.0/Fold-Assembly-Phone.apk) · [2.2.0 릴리스](https://github.com/LuciTa81/fold-assembly/releases/tag/v2.2.0)
 
