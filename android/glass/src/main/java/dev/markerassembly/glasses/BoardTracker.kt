@@ -219,7 +219,22 @@ class BoardTracker {
                     d>0 && hypot(x-px,y-py) < max(5.0,.08*focal/d)
                 }
             }.map { boardIds[it] }.distinct().singleOrNull()
-            val inspection=boardIds.filter { it in dev.markerassembly.InspectionCode.FIRST..dev.markerassembly.InspectionCode.LAST }.distinct().singleOrNull()
+            // Offline controls are deliberately duplicated in two slots on the board.
+            // Repeated sightings of one stray marker must never change an inspection.
+            fun inSlot(i:Int,bx:Double,by:Double):Boolean {
+                val d=t[2]+r[6]*bx+r[7]*by
+                if(d<=0) return false
+                val px=(image.cols()-1)*.5+focal*(t[0]+r[0]*bx+r[1]*by)/d
+                val py=(image.rows()-1)*.5+focal*(t[1]+r[3]*bx+r[4]*by)/d
+                val x=(0..3).sumOf { corners[i].get(0,it)[0] }*.25
+                val y=(0..3).sumOf { corners[i].get(0,it)[1] }*.25
+                return hypot(px-x,py-y)<max(4.0,.065*focal/d)
+            }
+            val candidates=boardIds.indices.filter { boardIds[it] in dev.markerassembly.InspectionCode.FIRST..dev.markerassembly.InspectionCode.LAST }
+            val inspection=if(phone && candidates.size>=2) candidates.groupBy { boardIds[it] }.entries.singleOrNull { (_,hits) ->
+                fun pair(x:Double,y:Double)=hits.any { inSlot(it,-x,y) } && hits.any { inSlot(it,x,y) }
+                hits.size>=2 && (pair(.365,-.105) || pair(.176,-.34))
+            }?.key else null
             return pose.copy(control=control).also { it.inspection=inspection }
         } finally {
             corners.forEach { it.release() }

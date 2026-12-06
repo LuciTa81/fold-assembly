@@ -19,8 +19,8 @@ class GalleryModels(private val assets: AssetManager) {
     private val eagle by lazy { Mesh(assets, "eagle") }
     private val tokyo by lazy { Mesh(assets, "tokyo") }
     private var phoenixBasis: DoubleArray? = null
-    private var phoenixStart = 0L
-    fun resetEntry() { phoenixBasis = null }
+    private var phoenixStart:Long?=null
+    fun resetEntry() { phoenixBasis = null; phoenixStart=null }
 
     private class Mesh(assets: AssetManager, key: String) {
         val count: Int
@@ -80,10 +80,10 @@ class GalleryModels(private val assets: AssetManager) {
         val r = p.r
         if (key == "phoenix" && phoenixBasis == null && p.tags >= 2 && p.bank == 38) {
             phoenixBasis = entryView(boardPose, restPivotZ)
-            phoenixStart = now
         }
-        val basis = if (key=="phoenix") phoenixBasis ?: return else null
-        val time = (if (basis!=null) (now-phoenixStart).coerceAtLeast(0) else now) / 1000.0
+        val basis = if (key=="phoenix") phoenixBasis ?: entryView(boardPose,restPivotZ) else null
+        if(key=="phoenix" && phoenixStart==null) phoenixStart=now
+        val time=(if(key=="phoenix") now-(phoenixStart ?: now) else now).coerceAtLeast(0L)/1000.0
         val sample = (time % model.seconds) / model.seconds * model.frames
         val first = sample.toInt()
         val blend = sample - first

@@ -10,7 +10,6 @@ scene_banks = dict(zip(scenes, range(1,5)))
 scene_banks.update(zip(['step1','step2','step3','step4','step5','fish'], [14,16,17,18,19,21]))
 scene_banks.update(zip(['arm1','arm2','arm3','arm4','arm5','arm_open','mosi'], [25,30,31,32,33,35,36]))
 scene_banks.update(phoenix=38,eagle=39,tokyo=37)
-arm_scenes=['arm1','arm2','arm3','arm4','arm5','arm_open']
 def make_board(scene):
     board = np.full((1000, 1000), 40, np.uint8)
     for marker_id, (x, y) in enumerate(centres, 4 * scene_banks[scene]):
@@ -19,11 +18,6 @@ def make_board(scene):
         start, end = (y+129,y+168) if y<500 else (y-167,y-128)
         board[start:end, x-50:x+52] = 255
         board[y-102:y+102, x-102:x+102] = cv2.aruco.generateImageMarker(dictionary, marker_id, 204)
-    if scene in arm_scenes or scene=='step1':
-        start=48 if scene=='step1' else 224+4*arm_scenes.index(scene)
-        for i,(x,y) in enumerate([(135,380),(865,380),(865,620),(135,620)]):
-            board[y-95:y+95,x-95:x+95]=255
-            board[y-71:y+71,x-71:x+71]=cv2.aruco.generateImageMarker(dictionary,start+i,142)
     return board
 
 if __name__ == '__main__':

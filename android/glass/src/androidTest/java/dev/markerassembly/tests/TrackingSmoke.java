@@ -67,6 +67,7 @@ public class TrackingSmoke extends Instrumentation {
             }
             checkOccludedArm();
             checkFrameStart();
+            checkDemoContinuity();
             renderSamples();
             checkModelTurns();
             checkSeatedWhale();
@@ -147,6 +148,51 @@ public class TrackingSmoke extends Instrumentation {
                 first.recycle();
             }
         } finally {black.recycle();}
+    }
+    private void checkDemoContinuity() throws Exception {
+        BoardTracker tracker=new BoardTracker();
+        Mat board=frame(56,0), tile=new Mat(), region=board.submat(new Rect(222,182,36,36));
+        try {
+            Imgproc.rectangle(board,new Point(214,174),new Point(265,225),new Scalar(255),-1);
+            Objdetect.generateImageMarker(Objdetect.getPredefinedDictionary(Objdetect.DICT_4X4_250),189,36,tile);
+            tile.copyTo(region);
+            Pose p=tracker.estimate(board,440,1000);
+            check(p!=null && p.getInspection()==null,"unrelated marker enabled landscape dimensions");
+            for(int x:new int[]{152,328}) {
+                Imgproc.rectangle(board,new Point(x-23,152),new Point(x+22,197),new Scalar(255),-1);
+                Mat slot=board.submat(new Rect(x-18,157,36,36));
+                tile.copyTo(slot);slot.release();
+            }
+            p=tracker.estimate(board,440,1060);
+            check(p!=null && Integer.valueOf(189).equals(p.getInspection()),"missed real paired inspection command");
+        } finally { region.release();tile.release();board.release();tracker.close(); }
+        AssemblyView view=new AssemblyView(getTargetContext());
+        view.layout(0,0,480,640);view.setScene("step1");view.setHint("");
+        Bitmap image=Bitmap.createBitmap(480,640,Bitmap.Config.ARGB_8888);
+        try {
+            long now=SystemClock.elapsedRealtime();
+            Pose pose=new Pose(boardRotation(.42,.0),new double[]{0,.0,3.6},4,14,null);
+            view.update(pose,now-15000);
+            SystemClock.sleep(450);
+            view.update(null,now);
+            for(dev.markerassembly.HandsetScene scene:dev.markerassembly.HandsetScene.values()) {
+                String key=scene.getKey();
+                view.setScene(key);view.draw(new Canvas(image));
+                int pixels=0;
+                for(int y=8;y<600;y+=2) for(int x=0;x<480;x+=2)
+                    if(Color.green(image.getPixel(x,y))>40) pixels++;
+                check(pixels>30,"model vanished after a 15 s occlusion: "+key+" samples="+pixels);
+            }
+            java.lang.reflect.Method shown=AssemblyView.class.getDeclaredMethod("presentedPose",long.class);
+            shown.setAccessible(true);
+            long back=SystemClock.elapsedRealtime();
+            Pose reacquired=new Pose(boardRotation(.5,.1),new double[]{.4,.1,3.6},4,14,null);
+            view.update(reacquired,back);
+            double first=((Pose)shown.invoke(view,back)).getT()[0];
+            double middle=((Pose)shown.invoke(view,back+210)).getT()[0];
+            double last=((Pose)shown.invoke(view,back+430)).getT()[0];
+            check(first<.03 && middle>.12 && middle<.28 && Math.abs(last-.4)<.01,"reacquisition snapped or failed to converge");
+        } finally { image.recycle(); }
     }
     private static double[] boardRotation(double pitch, double roll) {
         double c=Math.cos(pitch), s=Math.sin(pitch), h=Math.cos(roll), v=Math.sin(roll);

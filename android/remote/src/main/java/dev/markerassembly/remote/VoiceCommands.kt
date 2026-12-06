@@ -64,7 +64,7 @@ internal fun spokenScene(phrase:String,step:Int,arm:Boolean=false):HandsetScene?
     }
 }
 
-internal enum class DemoAction { HIGHER, LOWER, PHOTO, JOINT_LEFT, JOINT_RIGHT, ORDER, GALLERY, HELP, REPLAY, RESET_TURN }
+internal enum class DemoAction { HIGHER, LOWER, PHOTO, JOINT_LEFT, JOINT_RIGHT, ORDER, GALLERY, HELP, REPLAY, RESET_TURN, SELECT_PHONE }
 
 internal data class VoiceCommand(val scene:HandsetScene?=null,val inspection:InspectionAction?=null,val action:DemoAction?=null)
 
@@ -93,5 +93,7 @@ internal fun demoCommand(text:String,step:Int,arm:Boolean):VoiceCommand? {
     // "폰 전체 길이" measures the current phone step. An explicit model name
     // can also select a gallery model and turn it in the same utterance.
     if(inspect!=null) return VoiceCommand(scene=scene,inspection=inspect)
+    if(scene==HandsetScene.FRAME && ("폰" in words || "휴대전화" in words) && "단계" !in words && "프레임" !in words)
+        return VoiceCommand(scene=scene,action=DemoAction.SELECT_PHONE)
     return scene?.let { VoiceCommand(scene=it) }
 }

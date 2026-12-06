@@ -56,6 +56,14 @@ class PhoneBoard(val host:Activity, val alignTap:()->Unit) : View(host), Recogni
         private set
     val inspectionCode get()=InspectionCode.encode(turns,if(inspectingPhone) dimension else "off",if(inspectingPhone) phoneStep else 0)
     var onInspectionChanged:(Int)->Unit={}
+    var linked=false
+        set(value) { field=value; invalidate() }
+    private var showInspectionUntil=0L
+    private var showHeightUntil=0L
+    private fun signalInspection() {
+        showInspectionUntil=android.os.SystemClock.elapsedRealtime()+2500
+        invalidate()
+    }
     fun inspect(action:InspectionAction):String {
         val turn=action==InspectionAction.CLOCKWISE || action==InspectionAction.COUNTERCLOCKWISE
         if (!turn && !inspectingPhone) return "치수는 스마트폰 모델에서 볼 수 있어요."
@@ -66,7 +74,7 @@ class PhoneBoard(val host:Activity, val alignTap:()->Unit) : View(host), Recogni
             InspectionAction.ALL -> dimension="all"
             InspectionAction.OFF -> dimension="off"
         }
-        invalidate(); onInspectionChanged(inspectionCode); onSceneChanged()
+        signalInspection(); onInspectionChanged(inspectionCode); onSceneChanged()
         val reply=when(action) {
             InspectionAction.CLOCKWISE -> "시계 방향 90도"
             InspectionAction.COUNTERCLOCKWISE -> "반시계 방향 90도"
@@ -75,7 +83,9 @@ class PhoneBoard(val host:Activity, val alignTap:()->Unit) : View(host), Recogni
         }
         note(reply); return reply
     }
-    private var heightStep = settings.getInt("heightStep",6).coerceIn(0,9)
+    var heightStep = settings.getInt("heightStep",6).coerceIn(0,9)
+        private set
+    var onHeightChanged:(Int)->Unit={}
     var depthMode = false
     private var depthCode = 30
     var onCalibrationChanged: (Boolean)->Unit = {}
@@ -121,6 +131,8 @@ class PhoneBoard(val host:Activity, val alignTap:()->Unit) : View(host), Recogni
     fun adjustHeight(delta: Int) {
         heightStep = (heightStep+delta).coerceIn(0,9)
         settings.edit().putInt("heightStep",heightStep).apply()
+        showHeightUntil=android.os.SystemClock.elapsedRealtime()+2500
+        onHeightChanged(heightStep)
         note("모형 높이 ${heightStep}/9"); invalidate()
     }
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -142,15 +154,23 @@ class PhoneBoard(val host:Activity, val alignTap:()->Unit) : View(host), Recogni
         return super.onTouchEvent(event)
     }
     fun choose(next:HandsetScene) {
-        if(scene.modelKey!="handset" && next.modelKey=="handset") modelTurns["handset"]=0
+        if(scene.modelKey!="handset" && next.modelKey=="handset") resetHandset()
         scene=next
         if(next in HandsetScene.armSteps || next==HandsetScene.ARM_OPEN) armMode=true
         if(next in HandsetScene.steps || next in originalScenes) armMode=false
         val position=steps.indexOf(next)
         if(position>=0) { if(armMode) armStep=position else phoneStep=position }
+        if(turns!=0 || inspectingPhone && dimension!="off") signalInspection()
         invalidate(); onSceneChanged(); onChoice(next)
     }
-    fun openAssembly(arm:Boolean)=choose(if(arm) HandsetScene.armSteps[armStep] else HandsetScene.steps[phoneStep])
+    fun resetHandset() {
+        signalInspection()
+        modelTurns["handset"]=0; dimension="off"
+    }
+    fun openAssembly(arm:Boolean) {
+        if(!arm) resetHandset()
+        choose(if(arm) HandsetScene.armSteps[armStep] else HandsetScene.steps[phoneStep])
+    }
     fun resumeAssembly()=choose(steps[step])
     fun advance(delta:Int)=choose(steps[(step+delta).coerceIn(0,4)])
     fun explode()=choose(if(armMode) HandsetScene.ARM_OPEN else HandsetScene.EXPLODED)
@@ -161,25 +181,32 @@ class PhoneBoard(val host:Activity, val alignTap:()->Unit) : View(host), Recogni
         val x=(width-size)/2; val y=(height-size)/2
         val boardScene=if(calibrating) HandsetScene.ASSEMBLED else scene
         c.drawBitmap(images.getValue(boardScene).value,null,RectF(x,y,x+size,y+size),ink)
-        if(!legacy && !calibrating) {
+        val now=android.os.SystemClock.elapsedRealtime()
+        if(!legacy && !calibrating && !linked && now<showInspectionUntil) {
             val n=inspectionCode-InspectionCode.FIRST
             val cell=inspectionTiles.width/10
             val l=n%10*cell; val t=n/10*cell
             val src=Rect(l,t,l+cell,t+cell)
-            val sideTags=scene.modelKey=="arm" || scene==HandsetScene.FRAME
-            val half=if(sideTags) .055f else .085f
-            val cy=if(sideTags) .16f else .395f
-            for(cx in (if(sideTags) floatArrayOf(.324f,.676f) else floatArrayOf(.135f,.865f))) {
+            val half=.085f; val cy=.395f
+            for(cx in floatArrayOf(.135f,.865f)) {
                 c.drawBitmap(inspectionTiles,src,RectF(x+(cx-half)*size,y+(cy-half)*size,x+(cx+half)*size,y+(cy+half)*size),ink)
             }
+            postInvalidateDelayed(showInspectionUntil-now+1)
         }
-        val code = if (depthMode) depthCode else if (!calibrating) photoCode ?: (20+heightStep) else null
+        val code = when {
+            depthMode -> depthCode
+            calibrating -> null
+            photoCode!=null -> photoCode
+            !linked && now<showHeightUntil -> 20+heightStep
+            else -> null
+        }
         if (code != null) {
             val cell = controlMarkers.height
             val left = (code-20)*cell
             val src = Rect(left,0,left+cell,cell)
-            for (cy in floatArrayOf(.18f,.82f))
+            for (cy in (if(depthMode) floatArrayOf(.18f,.82f) else floatArrayOf(.18f)))
                 c.drawBitmap(controlMarkers,src,RectF(x+.38f*size,y+(cy-.12f)*size,x+.62f*size,y+(cy+.12f)*size),ink)
+            if(code in 20..29) postInvalidateDelayed(showHeightUntil-now+1)
         }
         if(calibrating) {
             c.drawLine(width*.5f-12,height*.5f,width*.5f+12,height*.5f,ink)
@@ -227,6 +254,7 @@ class PhoneBoard(val host:Activity, val alignTap:()->Unit) : View(host), Recogni
     }
     internal fun applySpoken(cmd:VoiceCommand):String {
         var next=cmd.scene
+        if(cmd.action==DemoAction.SELECT_PHONE && !legacy) resetHandset()
         if(legacy && next in HandsetScene.steps) next=HandsetScene.ASSEMBLED
         val sameAssembly=cmd.inspection!=null && next?.modelKey==scene.modelKey &&
             (next==HandsetScene.FRAME || next==HandsetScene.BASE)
@@ -240,7 +268,7 @@ class PhoneBoard(val host:Activity, val alignTap:()->Unit) : View(host), Recogni
             DemoAction.HELP -> "모델 이름, 다음 단계, 분해도, 오른쪽 90도 회전, 높이 올려, 사진 한 장이라고 말해 보세요."
             DemoAction.REPLAY -> { choose(if(legacy) HandsetScene.ASSEMBLED else steps.first()); "조립 처음 단계" }
             DemoAction.RESET_TURN -> {
-                modelTurns.remove(scene.modelKey); invalidate(); onInspectionChanged(inspectionCode)
+                modelTurns.remove(scene.modelKey); signalInspection(); onInspectionChanged(inspectionCode)
                 "모델 기본 방향 0도"
             }
             DemoAction.JOINT_LEFT,DemoAction.JOINT_RIGHT -> {
@@ -248,7 +276,7 @@ class PhoneBoard(val host:Activity, val alignTap:()->Unit) : View(host), Recogni
                 if(turnJoint(right)) (if(right) "관절 오른쪽" else "관절 왼쪽")+" 45도"
                 else "연결된 로봇팔의 2단계 이상이나 분해도에서 관절을 돌릴 수 있어요."
             }
-            null -> if(next!=null && scene==next) caption else "이 보드에서 사용할 수 없는 명령이에요."
+            DemoAction.SELECT_PHONE,null -> if(next!=null && scene==next) caption else "이 보드에서 사용할 수 없는 명령이에요."
         }
     }
     override fun onError(error:Int){

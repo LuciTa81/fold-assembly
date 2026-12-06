@@ -60,7 +60,6 @@ class AssemblyActivity : ComponentActivity() {
     private var requestedBank = -1
     private var requestedAt = 0L
     private var commandInspectionBank=-1
-    private var commandInspectionAt=0L
     private var lastOpticalControl: Int? = null
     private var opticalDepth = false
     private var statusTime = 0L
@@ -93,7 +92,7 @@ class AssemblyActivity : ComponentActivity() {
                         report("안경 앱 연결 · $version",true)
                     } }
                     override fun onConnecting(a:String?,b:String?,c:Int) {}
-                    override fun onDisconnected() {}
+                    override fun onDisconnected() { runOnUiThread { commandInspectionBank=-1 } }
                     override fun onARTCStatus(a:Float,b:Boolean) {}
                     override fun onAudioNoise(a:Float) {}
                     override fun onRokidAccountChanged(a:String?) {}
@@ -111,9 +110,14 @@ class AssemblyActivity : ComponentActivity() {
                                 }
                                 val code=fields.last().toIntOrNull() ?: return@runOnUiThread
                                 if(code in dev.markerassembly.InspectionCode.FIRST..dev.markerassembly.InspectionCode.LAST) {
-                                    commandInspectionBank=bank; commandInspectionAt=SystemClock.elapsedRealtime()
+                                    commandInspectionBank=bank
                                     overlay.inspectBoard(bank,code); report("모델 설정 · $bank/$code",true)
                                 }
+                                return@runOnUiThread
+                            }
+                            if(cmd.startsWith("height/")) {
+                                val step=cmd.substringAfter('/').toIntOrNull() ?: return@runOnUiThread
+                                if(step in 0..9) { opticalDepth=false; report(overlay.setHeight(step),true) }
                                 return@runOnUiThread
                             }
                             val reply = when(cmd) {
@@ -232,9 +236,6 @@ class AssemblyActivity : ComponentActivity() {
                                 still?.recycle(); return@runOnUiThread
                             }
                             overlay.update(pose,at)
-                            pose?.inspection?.let {
-                                if(pose.bank!=commandInspectionBank || at-commandInspectionAt>500) overlay.inspectBoard(pose.bank,it)
-                            }
                             if (pose != null && pose.bank > 0) pose.control?.let { code ->
                                 if (code != lastOpticalControl) {
                                     lastOpticalControl = code
@@ -264,6 +265,9 @@ class AssemblyActivity : ComponentActivity() {
                                 dev.markerassembly.HandsetScene.forBank(lastBank)?.key?.let {
                                     overlay.setScene(it); report("scene/$it",true)
                                 }
+                            }
+                            pose?.inspection?.let {
+                                if(pose.bank!=commandInspectionBank) overlay.inspectBoard(pose.bank,it)
                             }
                             if(still!=null && pose!=null) {
                                 try { savePhoto(overlay.photo(still,pose,f,at)) }

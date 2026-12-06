@@ -45,8 +45,8 @@ class AssemblyView(context: Context) : View(context) {
     private var renderFrom:Pose?=null
     private var transitionAt=0L
     private var transitionMs=0L
-    private var recoveryAt=0L
-    private var recoveryAlpha=1.0
+    private var pickupFrom:Pose?=null
+    private var pickupAt=0L
     private val outline = Path()
     private val expirePose = Runnable { invalidate() }
     private val facePool=ArrayList<Face>()
@@ -93,6 +93,7 @@ class AssemblyView(context: Context) : View(context) {
     private var motionDuration = 1L
     var hint = "폰의 마커 두 개 이상을 보세요"
         set(value) { if (field != value) { field = value; invalidate() } }
+    init { setScene("step1") }
 
     fun update(value: Pose?, time: Long) {
         observed = value?.takeIf { it.tags>=2 }
@@ -103,7 +104,7 @@ class AssemblyView(context: Context) : View(context) {
         if (value.bank > 0 && liftAt == null) liftAt = time
         val previous = pose
         val dt=time-capturedAt
-        val continuous=previous!=null && (previous.bank==0)==(value.bank==0) && dt in 0..displayLifetime()
+        val continuous=previous!=null && (previous.bank==0)==(value.bank==0) && dt in 0..320
         if (continuous && largeJump(lastAccepted ?: previous,value)) {
             val candidate=outlier
             if (candidate==null || time-outlierAt>320 || largeJump(candidate,value)) {
@@ -112,14 +113,13 @@ class AssemblyView(context: Context) : View(context) {
         }
         outlier=null
         val now=SystemClock.elapsedRealtime()
-        val oldOpacity=if(previous==null) 0.0 else opacity((time-capturedAt).coerceAtLeast(0),now)
-        renderFrom=if(continuous) presentedPose(now) else null
-        transitionAt=now
-        transitionMs=if(continuous) (dt/2).coerceIn(14,32) else 0
-        if(!continuous || dt>fadeStart()) {
-            recoveryAlpha=if(continuous) oldOpacity else 0.0
-            recoveryAt=now
+        if(!continuous) {
+            pickupFrom=if(value.bank>0) presentedPose(now) ?: previewPose() else null
+            pickupAt=now
         }
+        renderFrom=if(continuous) sampleTarget(now) else null
+        transitionAt=now
+        transitionMs=if(continuous) dt.coerceIn(16,55) else 0
         pose = if (continuous) stabilize(previous,value,time,dt.coerceIn(1,100)) else {
             panUntil=0; tiltUntil=0; zoomUntil=0
             value
@@ -171,12 +171,38 @@ class AssemblyView(context: Context) : View(context) {
         return r
     }
 
-    private fun presentedPose(now:Long):Pose? {
+    private fun blend(start:Pose,end:Pose,w:Double)=Pose(mixRotation(start.r,end.r,w),
+        DoubleArray(3) { start.t[it]+w*(end.t[it]-start.t[it]) },end.tags,end.bank)
+    private fun sampleTarget(now:Long):Pose? {
         val end=pose ?: return null
         val start=renderFrom ?: return end
         if(transitionMs<=0 || now-transitionAt>=transitionMs) return end
         val w=((now-transitionAt).toDouble()/transitionMs).coerceIn(0.0,1.0)
-        return Pose(mixRotation(start.r,end.r,w),DoubleArray(3) { start.t[it]+w*(end.t[it]-start.t[it]) },end.tags,end.bank)
+        return blend(start,end,w)
+    }
+    private fun presentedPose(now:Long):Pose? {
+        val target=sampleTarget(now) ?: return null
+        val start=pickupFrom ?: return target
+        val w=((now-pickupAt)/420.0).coerceIn(0.0,1.0)
+        if(w>=1.0) { pickupFrom=null; return target }
+        return blend(start,target,w*w*(3-2*w)).copy(tags=0)
+    }
+    // A presentation pose never becomes a camera observation or a calibration sample.
+    private fun previewPose():Pose {
+        val z=4.2
+        val m=alignment
+        var u=0.0; var v=0.0
+        if(m!=null) {
+            val fit=depthAlignment
+            val k=fit?.weight(z) ?: 0.0
+            val dx=.5-m[4]-eyeX-(fit?.dx(k) ?: 0.0)
+            val dy=.50-m[5]-eyeY-(fit?.dy(k) ?: 0.0)
+            val det=m[0]*m[3]-m[1]*m[2]
+            if(abs(det)>.001) { u=(dx*m[3]-m[2]*dy)/det; v=(m[0]*dy-m[1]*dx)/det }
+        }
+        val c=cos(.38); val s=sin(.38)
+        return Pose(doubleArrayOf(1.0,0.0,0.0,0.0,c,-s,0.0,s,c),doubleArrayOf(u*z,v*z,z),0,
+            HandsetScene.entries.first { it.key==scene }.bank)
     }
 
     fun setScene(next:String) {
@@ -191,7 +217,9 @@ class AssemblyView(context: Context) : View(context) {
             else -> return
         }
         showcase.select(next,now)
-        modelKey=HandsetScene.entries.first { it.key==next }.modelKey
+        val nextModel=HandsetScene.entries.first { it.key==next }.modelKey
+        if(nextModel=="handset" && modelKey!=nextModel) modelSettings.remove("handset")
+        modelKey=nextModel
         val settings=modelSettings[modelKey] ?: InspectionCode.FIRST
         if(settings!=inspectionCode) inspect(settings)
         specimens.select(next,now)
@@ -212,6 +240,7 @@ class AssemblyView(context: Context) : View(context) {
     }
 
     fun setHeight(step: Int): String {
+        if(liftAt!=null && step==heightStep) return "모형 높이 $heightStep/9"
         val now = SystemClock.elapsedRealtime()
         liftStart = lift(now)
         heightStep = step.coerceIn(0, 9)
@@ -307,15 +336,6 @@ class AssemblyView(context: Context) : View(context) {
     }
 
     private fun hasArmPose() = pose?.bank?.let { dev.markerassembly.HandsetScene.forBank(it)?.key?.startsWith("arm") } == true
-    private fun displayLifetime() = if(hasArmPose()) 1950L else if(pose?.bank==0) 320L else 950L
-    private fun fadeStart() = if(hasArmPose()) 1450L else if(pose?.bank==0) 320L else 650L
-    private fun opacity(age:Long,now:Long):Double {
-        val tail=if(age<=fadeStart()) 1.0 else
-            ((displayLifetime()-age).toDouble()/(displayLifetime()-fadeStart()).coerceAtLeast(1L)).coerceIn(0.0,1.0)
-        val recovery=((now-recoveryAt)/140.0).coerceIn(0.0,1.0)
-        return min(tail,recoveryAlpha+(1-recoveryAlpha)*recovery)
-    }
-    private fun fresh() = SystemClock.elapsedRealtime()-capturedAt < displayLifetime()
     private fun depth(p:Pose,x:Double,y:Double,z:Double) =
         p.r[6]*x+p.r[7]*y+p.r[8]*z+p.t[2]
     private fun project(p: Pose, x: Double, y: Double, z: Double): PointF? {
@@ -361,18 +381,26 @@ class AssemblyView(context: Context) : View(context) {
             label(c,if (eyeAligning) eyeMessage else if (depthAligning) depthHint else "정렬 ${samples.size.coerceAtMost(3)+1}/4"); return
         }
         val drawTime=SystemClock.elapsedRealtime()
-        val p = presentedPose(drawTime)
-        if (p == null || !fresh()) {
+        val p = presentedPose(drawTime) ?: previewPose()
+        if (p.bank==0 && drawTime-capturedAt>=320) {
             if (armWasVisible) { armHideCount++; armWasVisible=false }
             label(c,hint); return
         }
         val age=(drawTime-capturedAt).coerceAtLeast(0L)
         val arm=scene.startsWith("arm") && hasArmPose()
         armWasVisible=arm
-        val alpha=(255*opacity(age,drawTime)).roundToInt()
-        val layer=if(alpha<255) c.saveLayerAlpha(null,alpha) else -1
+        val layer=c.save()
+        if(p.bank>0) {
+            // Keep the model pivot in the lens while the wearer looks past the board.
+            val z=when { isRobotScene -> -.18; scene=="tokyo" -> -.16; else -> -lift(drawTime) }
+            project(p,0.0,0.0,z)?.let { pivot ->
+                c.translate(pivot.x.coerceIn(width*.2f,width*.8f)-pivot.x,
+                    pivot.y.coerceIn(height*.2f,height*.8f)-pivot.y)
+            }
+        }
         drawModel(c,p,drawTime,null)
-        if(layer>=0) c.restoreToCount(layer)
+        c.restoreToCount(layer)
+        if(pose==null && hint!="마커 두 개 이상을 보세요" && hint!="폰의 마커 두 개 이상을 보세요") label(c,hint)
         if(arm && scene!="arm1" && handHint.isNotEmpty() && age<1450) {
             paint.style=Paint.Style.FILL; paint.color=Color.rgb(0,185,0)
             paint.textAlign=Paint.Align.CENTER; paint.textSize=width*.034f
@@ -385,9 +413,8 @@ class AssemblyView(context: Context) : View(context) {
         }
         removeCallbacks(expirePose)
         val now=SystemClock.elapsedRealtime()
-        val boundary=if(age<fadeStart()) fadeStart() else displayLifetime()
-        postDelayed(expirePose,(capturedAt+boundary-now).coerceAtLeast(1L))
-        if(alpha<255 || now-transitionAt<transitionMs || now-changedAt<motionDuration*1.3 ||
+        if(p.bank==0) postDelayed(expirePose,(capturedAt+320-now).coerceAtLeast(1L))
+        if(pickupFrom!=null || now-transitionAt<transitionMs || now-changedAt<motionDuration*1.3 ||
                 now-(liftAt ?: 0L)<650 || now-eyeSavedAt in 0..3500)
             postInvalidateOnAnimation()
         else if(scene=="arm5") postInvalidateDelayed(50)

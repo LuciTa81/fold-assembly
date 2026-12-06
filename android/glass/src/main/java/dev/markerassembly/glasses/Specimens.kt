@@ -18,22 +18,22 @@ private class Specimen(assets:AssetManager, name:String) {
     val uv=FloatArray(count*2)
     val indices=ShortArray(triangles*3)
     val positions:FloatArray
-    val skin:Bitmap
+    val skin:Bitmap?
     init {
         require(count in 3..32767 && triangles>0 && frames>0 && duration>0)
         for(i in uv.indices) uv[i]=bytes.float
         for(i in indices.indices) indices[i]=bytes.short
         positions=FloatArray(frames*3*count)
         bytes.asFloatBuffer().get(positions)
-        skin=if(name=="mosi") assets.open("mosi-skin.png").use { BitmapFactory.decodeStream(it) }
-             else Bitmap.createBitmap(1,1,Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }
-        for(i in 0 until count) {
+        skin=if(name=="mosi") assets.open("mosi-skin.png").use { BitmapFactory.decodeStream(it) } else null
+        if(skin!=null) for(i in 0 until count) {
             uv[2*i]*=skin.width
             uv[2*i+1]=(1f-uv[2*i+1])*skin.height
         }
     }
     val paint=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-        shader=BitmapShader(skin,Shader.TileMode.REPEAT,Shader.TileMode.REPEAT)
+        color=Color.WHITE
+        if(skin!=null) shader=BitmapShader(skin,Shader.TileMode.REPEAT,Shader.TileMode.REPEAT)
     }
     val xy=FloatArray(count*2)
     val coords=FloatArray(count*3)
@@ -91,7 +91,7 @@ class Specimens(private val assets:AssetManager) {
         swimReference = null
         if(!key.startsWith("arm")) { robotActive=false; entered=now; return }
         if(robotActive) sample(now) else {
-            level.fill(0f); rack=0f
+            level.fill(0f); level[0]=1f; rack=0f
         }
         level.copyInto(sourceLevel); sourceRack=rack; entered=now
         exploded=key=="arm-open"; step=key.last().digitToIntOrNull() ?: 5
@@ -215,6 +215,6 @@ class Specimens(private val assets:AssetManager) {
             val opacity=if(fish) 1f else level[m.group[i].toInt()]
             m.shades[i]=Color.argb(if(photo) (opacity*235).toInt() else 255,0,(shade*opacity).toInt(),0)
         }
-        c.drawVertices(Canvas.VertexMode.TRIANGLES,m.xy.size,m.xy,0,m.uv,0,m.shades,0,m.sorted,0,used*3,m.paint)
+        c.drawVertices(Canvas.VertexMode.TRIANGLES,m.xy.size,m.xy,0,if(fish) m.uv else null,0,m.shades,0,m.sorted,0,used*3,m.paint)
     }
 }
