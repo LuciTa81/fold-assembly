@@ -1,0 +1,5 @@
+{
+  "pages": ["pages/assembly/index"],
+  "permissions": ["RECORD_AUDIO", "CAMERA", "INTERNET", "CREATE_MEDIA_IMAGES"],
+  "lifetime": "scene"
+}

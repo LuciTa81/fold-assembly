@@ -1,0 +1,8 @@
+MediaPipe Hand Landmarker (Full), FP16, version 1
+Publisher: Google / MediaPipe
+License: Apache License, Version 2.0 (MediaPipe-LICENSE.txt)
+
+Official model:
+https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+SHA-256: fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1
+Model card: https://huggingface.co/litert-community/MediaPipe-HandLandmarker-Full

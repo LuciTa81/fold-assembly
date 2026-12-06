@@ -1,0 +1,30 @@
+phoenix bird
+Artist: NORBERTO-3D (https://sketchfab.com/norberto3d)
+Source: https://sketchfab.com/3d-models/phoenix-bird-844ba0cf144a413ea92c779f18912042
+License: Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+Input: phoenix_bird.glb
+SHA-256: cb68b7f4827d6f7bee47ca7b8bb882437b9945d00c974338e55a720f53b5d6f0
+Changes for this application: sampled the Take 001 animation, normalized and
+quantized positions, and converted the texture and lighting to monochrome.
+
+Eagle - Stylized 3D Model
+Artist: AnimalMesh 3D (https://sketchfab.com/AnimalMesh)
+Source: https://sketchfab.com/3d-models/eagle-stylized-3d-model-e7a2bbd7523a4f95af360de9ada15a12
+License: Creative Commons Attribution-NonCommercial 4.0 International
+https://creativecommons.org/licenses/by-nc/4.0/
+Input: eagle_-_stylized_3d_model.glb
+SHA-256: 6e1fef3e10ed2273cf3d0459f13c3eb57a08786a4c007775802c680ecdd87462
+Changes for this application: sampled EagleALL_GlideLoop, added a gentle
+drift, normalized and quantized positions, and converted the texture and
+lighting to monochrome. The 2.2.0 adaptation centers the body height in each
+animation frame so the bird glides around the marker's flight anchor.
+
+Littlest Tokyo
+Original artist: Glen Fox (glenatron)
+Original: https://sketchfab.com/3d-models/littlest-tokyo-94b24a60dc1b48248de50bf087c0f042
+Challenge edition: Sketchfab. The supplied GLB credits Sketchfab and specifies CC BY 4.0.
+Source: https://sketchfab.com/3d-models/sketchfab-3d-editor-challenge-littlest-tokyo-d5ca33dacf10459a92a8de25fb362a23
+https://creativecommons.org/licenses/by/4.0/
+Changes: simplified geometry, sampled the ten-second scene animation,
+converted the three texture maps to monochrome and quantized the mesh.

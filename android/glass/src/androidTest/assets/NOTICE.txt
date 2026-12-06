@@ -1,0 +1,4 @@
+hand_test.jpg is the Android Hand Landmarker test fixture from Google's
+MediaPipe Samples project, distributed under the Apache License 2.0.
+https://github.com/google-ai-edge/mediapipe-samples/tree/main/examples/hand_landmarker/android/app/src/androidTest/assets
+The license text is in src/main/assets/MediaPipe-LICENSE.txt.

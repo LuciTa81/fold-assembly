@@ -1,0 +1,4 @@
+OpenMANIPULATOR-X mesh and joint descriptions by ROBOTIS Co., Ltd.
+https://github.com/ROBOTIS-GIT/open_manipulator/tree/1938884c7697fb3e9e5aefaea307f5b570dd6fa0/open_manipulator_description
+Apache License 2.0. See ROBOTIS-LICENSE.txt.
+Adaptations: decimated seven link and gripper meshes, composed from the supplied URDF, and added an upright pose, five display groups and an animated gripping motion.

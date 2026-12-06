@@ -1,0 +1,6 @@
+Model 99A – Whale Shark, “Mosi” (TZ 209), by DigitalLife3D.
+Johnson Martin and Aaron Olsen reconstructed this individual using dive footage recorded near Mafia Island, Tanzania.
+Footage and research support: Chris Rohner, Stephanie Venables and Marine Megafauna Foundation. Funding support: Jon Bayuk.
+https://sketchfab.com/3d-models/model-99a-whale-shark-8893d07e44964a8a934521e06cf51854
+CC BY-NC 4.0: https://creativecommons.org/licenses/by-nc/4.0/
+The adapted mosi.rkm and mosi-skin.png retain that license. Adaptations: mesh decimation, sampled source Swim Cycle, rescaled UV texture and monochrome rendering.
