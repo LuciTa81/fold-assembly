@@ -4,7 +4,7 @@ Galaxy Z Fold7을 펼쳐 책상에 놓으면 화면이 AR 조립대가 됩니다
 
 | 안경 카메라로 본 시연 | Fold7에서 보는 화면 |
 | --- | --- |
-| <img src="docs/images/fold-marker-demo.jpg" alt="펼친 폴더블 폰의 마커 위에 스마트폰 프레임이 떠 있는 시연 사진" width="380"> | <img src="docs/images/fold7-board.png" alt="Fold7 조립 1단계의 마커 여덟 개와 중앙 조작 버튼" width="195"> |
+| <img src="docs/images/fold-marker-demo.jpg" alt="펼친 폴더블 폰의 마커 위에 스마트폰 프레임이 떠 있는 시연 사진" width="380"> | 
 
 *왼쪽은 초기 시연의 실제 카메라 프레임에 녹색 모형을 합성한 사진입니다. 오른쪽은 2.2.0을 실행한 Fold7의 화면입니다.*
 
