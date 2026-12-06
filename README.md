@@ -1,4 +1,4 @@
-# Fold Assembly
+<h1><img src="android/branding/res/mipmap-nodpi/fold_assembly.png" width="44" height="44" align="center" alt=""> Fold Assembly</h1>
 
 펼친 Galaxy Z Fold7 위에 Rokid 안경으로 들여다보는 작은 조립대를 만들었습니다. 폰 화면에는 네 모서리의 마커와 조작 버튼이 보입니다. 안경을 쓰면 그 사이에 녹색 스마트폰 프레임이 뜹니다. **다음**을 누르면 프레임 위에 메인보드가 얹히고, **분해도**를 누르면 부품이 층층이 벌어집니다.
 
@@ -18,7 +18,7 @@
 3. **펼친 폰을 바라봅니다.** **폰 마커 보드 열기 → 스마트폰**을 누르고 서로 다른 모서리 마커 두 개 이상이 보이게 합니다. 미리 떠 있던 프레임이 폰 위에 자리 잡으면 **다음**을 눌러 조립을 시작합니다.
 4. **길이를 물어봅니다.** 폰의 **음성**을 누르고 **“전체 길이 알려줘”**라고 말하면 안경 속 프레임을 따라 **150.0 mm** 치수선이 나타납니다. 데모 스마트폰 모형의 설계 길이입니다.
 
-이 README는 **2.2.2 소스** 기준입니다. 같은 버전의 APK는 아래 빌드 명령으로 만들 수 있습니다. 이전 공개 설치본은 [GitHub 릴리스 v2.2.0](https://github.com/LuciTa81/fold-assembly/releases/tag/v2.2.0)에서 받을 수 있습니다.
+Fold7에는 **폰용 APK 한 개**를 설치하면 됩니다. 안경을 개발 PC에 직접 연결하는 경우에는 릴리스의 안경용 APK를 사용하세요. [Fold7용 APK 다운로드](https://github.com/LuciTa81/fold-assembly/releases/download/v2.2.3/Fold-Assembly-Phone-2.2.3.apk) · [2.2.3 릴리스와 안경용 APK](https://github.com/LuciTa81/fold-assembly/releases/tag/v2.2.3)
 
 ## 두 가지 조립
 

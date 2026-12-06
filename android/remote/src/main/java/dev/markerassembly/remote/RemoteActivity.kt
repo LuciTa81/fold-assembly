@@ -3,7 +3,6 @@ package dev.markerassembly.remote
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
-import android.graphics.ColorMatrixColorFilter
 import android.graphics.Typeface
 import android.view.Gravity
 import dev.markerassembly.HandsetScene
@@ -131,23 +130,13 @@ class RemoteActivity : Activity() {
         }
         val hero=FrameLayout(this).apply { background=ui.surface(ui.panel,24); clipToOutline=true }
         body.addView(hero)
-        val preview=ImageView(this).apply {
-            setImageResource(R.drawable.arm_preview); scaleType=ImageView.ScaleType.MATRIX
-            // Bound the illustrated arm within its source frame.
-            addOnLayoutChangeListener { _,l,t,r,b,_,_,_,_ ->
-                imageMatrix=android.graphics.Matrix().apply {
-                    setRectToRect(android.graphics.RectF(116f,4f,358f,361f),
-                        android.graphics.RectF(0f,0f,(r-l).toFloat(),(b-t).toFloat()),android.graphics.Matrix.ScaleToFit.CENTER)
-                }
-            }
+        val logo=ImageView(this).apply {
+            setImageResource(R.drawable.fold_assembly_mark)
+            scaleType=ImageView.ScaleType.FIT_CENTER
             importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            val c=ui.panel
-            colorFilter=ColorMatrixColorFilter(floatArrayOf(
-                0f,.76f,0f,0f,Color.red(c).toFloat(),0f,.86f,0f,0f,Color.green(c).toFloat(),
-                0f,.51f,0f,0f,Color.blue(c).toFloat(),0f,0f,0f,1f,0f))
         }
-        hero.addView(preview,FrameLayout.LayoutParams(dp(100),dp(91),Gravity.TOP or Gravity.END).apply {
-            marginEnd=dp(16); topMargin=dp(7)
+        hero.addView(logo,FrameLayout.LayoutParams(dp(68),dp(68),Gravity.TOP or Gravity.END).apply {
+            marginEnd=dp(21); topMargin=dp(14)
         })
         val intro=column().apply { setPadding(dp(20),dp(22),dp(20),dp(18)) }
         hero.addView(intro)
